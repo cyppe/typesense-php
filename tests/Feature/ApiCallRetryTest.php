@@ -16,6 +16,22 @@ use Psr\Http\Message\RequestInterface;
 
 class ApiCallRetryTest extends TestCase
 {
+    public function testExceptionsPreserveTheirHttpStatusCode(): void
+    {
+        $config = new Configuration([
+            'api_key' => 'test-key',
+            'nodes' => [
+                ['host' => 'node1', 'port' => 8108, 'protocol' => 'http'],
+            ],
+            'client' => $this->createMock(ClientInterface::class),
+        ]);
+        $apiCall = new ApiCall($config);
+
+        foreach ([0, 400, 403, 408, 429, 500, 502, 503, 504] as $statusCode) {
+            $this->assertSame($statusCode, $apiCall->getException($statusCode)->getCode());
+        }
+    }
+
     public function testRetriesOnHttpExceptionWithNon408Status(): void
     {
         $callCount = 0;
